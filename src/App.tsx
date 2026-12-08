@@ -11,6 +11,17 @@ import type { InterestDivision } from './data/catalog';
 type AppRoute = '/' | '/trading' | '/instruments' | '/contact';
 
 const TRACKED_HOME_SECTIONS = ['hero', 'about'];
+const ALLOWED_SECTION_IDS: ReadonlySet<string> = new Set([
+  'hero',
+  'intro',
+  'trading',
+  'instruments',
+  'about',
+  'brands',
+  'contact',
+  'trading-protocol',
+  'calibration-schedule',
+]);
 
 function normalizePath(pathname: string): AppRoute {
   const cleaned = pathname.replace(/\/+$/, '') || '/';
@@ -30,6 +41,7 @@ export default function App() {
   const [openPolicyId, setOpenPolicyId] = useState<'terms' | 'iso' | 'privacy' | null>(null);
 
   const scrollToElement = useCallback((sectionId: string) => {
+    if (!ALLOWED_SECTION_IDS.has(sectionId)) return;
     const target = document.getElementById(sectionId);
     if (target) {
       const headerOffset = 80;

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { STITCH_ASSETS } from '../data/catalog';
 
 interface HeaderProps {
   currentPath: string;
@@ -64,11 +63,10 @@ export const Header: React.FC<HeaderProps> = ({
         >
           {!logoError ? (
             <img
-              src={STITCH_ASSETS.logo}
+              src="/assets/aistudio/JK_Enterprises_Royal_Blue_Logo_ecab094c.png"
               alt="JK Enterprises"
-              referrerPolicy="no-referrer"
               onError={() => setLogoError(true)}
-              className="h-9 sm:h-10 w-auto object-contain"
+              className="h-10 sm:h-11 w-auto object-contain"
             />
           ) : (
             <span className="font-display text-lg font-extrabold tracking-tight text-neutral-900">

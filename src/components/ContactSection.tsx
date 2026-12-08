@@ -11,15 +11,35 @@ interface ContactSectionProps {
 
 interface SubmittedRfpRecord {
   referenceId: string;
-  fullName: string;
   companyName: string;
-  workEmail: string;
   interest: InterestDivision;
   context: string | null;
   submittedAt: string;
 }
 
 const STORAGE_KEY = 'jk_enterprises_rfp_log';
+const VALID_INTERESTS: ReadonlySet<string> = new Set(['Trading', 'Instruments', 'Other']);
+
+function parseStoredRecords(raw: string): SubmittedRfpRecord[] {
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+    .map((item): SubmittedRfpRecord | null => {
+      const referenceId = typeof item.referenceId === 'string' ? item.referenceId.slice(0, 32) : '';
+      const companyName = typeof item.companyName === 'string' ? item.companyName.slice(0, 120) : '';
+      const interest =
+        typeof item.interest === 'string' && VALID_INTERESTS.has(item.interest)
+          ? (item.interest as InterestDivision)
+          : null;
+      const context = typeof item.context === 'string' ? item.context.slice(0, 160) : null;
+      const submittedAt = typeof item.submittedAt === 'string' ? item.submittedAt.slice(0, 24) : '';
+      if (!referenceId || !companyName || !interest || !submittedAt) return null;
+      return { referenceId, companyName, interest, context, submittedAt };
+    })
+    .filter((record): record is SubmittedRfpRecord => record !== null)
+    .slice(0, 3);
+}
 
 const INTEREST_OPTIONS: { value: InterestDivision; label: string }[] = [
   { value: 'Trading', label: 'Trading' },
@@ -46,10 +66,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setRecentSubmissions(parsed);
-        }
+        setRecentSubmissions(parseStoredRecords(saved));
       }
     } catch {
       // Ignore storage read errors in restricted environments
@@ -63,6 +80,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     const trimmedName = fullName.trim();
     const trimmedCompany = companyName.trim();
     const trimmedEmail = workEmail.trim();
+    const trimmedPhone = phoneNumber.trim();
 
     if (!trimmedName || !trimmedCompany || !trimmedEmail) {
       setErrorMessage('Please complete all required fields marked with *.');
@@ -70,20 +88,31 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(trimmedEmail)) {
+    if (!emailRegex.test(trimmedEmail) || trimmedEmail.length > 254) {
       setErrorMessage('Please enter a valid corporate email address.');
       return;
     }
 
-    const randomNum = Math.floor(1000 + Math.random() * 9000);
+    if (trimmedPhone && !/^[+\d\s().-]{7,25}$/.test(trimmedPhone)) {
+      setErrorMessage('Please enter a valid phone number.');
+      return;
+    }
+
+    const randomBuffer = new Uint32Array(1);
+    let randomNum = 1000;
+    if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+      window.crypto.getRandomValues(randomBuffer);
+      randomNum = 1000 + (randomBuffer[0] % 9000);
+    } else {
+      randomNum = Math.floor(1000 + Math.random() * 9000);
+    }
+
     const referenceId = `JKE-RFP-2026-${randomNum}`;
     const record: SubmittedRfpRecord = {
       referenceId,
-      fullName: trimmedName,
-      companyName: trimmedCompany,
-      workEmail: trimmedEmail,
+      companyName: trimmedCompany.slice(0, 120),
       interest: selectedInterest,
-      context: attachedContext,
+      context: attachedContext ? attachedContext.slice(0, 160) : null,
       submittedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
@@ -196,6 +225,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     id="full-name"
                     type="text"
                     required
+                    maxLength={100}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. David Vance"
@@ -213,6 +243,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     id="company-name"
                     type="text"
                     required
+                    maxLength={120}
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="e.g. Apex Refining Ltd"
@@ -233,6 +264,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     id="work-email"
                     type="email"
                     required
+                    maxLength={254}
                     value={workEmail}
                     onChange={(e) => setWorkEmail(e.target.value)}
                     placeholder="d.vance@apexrefining.com"
@@ -249,6 +281,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                   <input
                     id="phone-number"
                     type="tel"
+                    maxLength={25}
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
                     placeholder="+1 (555) 019-2834"
@@ -295,6 +328,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                 <textarea
                   id="project-message"
                   rows={4}
+                  maxLength={2000}
                   value={projectMessage}
                   onChange={(e) => setProjectMessage(e.target.value)}
                   placeholder="Detail part numbers, nominal pressures, metallurgical grades, or requested delivery timeline..."

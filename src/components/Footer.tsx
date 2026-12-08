@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { STITCH_ASSETS } from '../data/catalog';
 
 interface FooterProps {
   onNavigateRoute: (path: string, sectionId?: string) => void;
@@ -22,11 +21,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateRoute, onOpenPolicy })
             {!logoError ? (
               <div className="inline-flex items-center bg-surface-white px-3 py-1.5 rounded">
                 <img
-                  src={STITCH_ASSETS.logo}
+                  src="/assets/aistudio/JK_Enterprises_Royal_Blue_Logo_ecab094c.png"
                   alt="JK Enterprises"
-                  referrerPolicy="no-referrer"
                   onError={() => setLogoError(true)}
-                  className="h-8 w-auto object-contain"
+                  className="h-9 w-auto object-contain"
                 />
               </div>
             ) : (
