@@ -1,0 +1,6 @@
+{
+  "name": "JK Enterprises — Trading & Instruments",
+  "description": "Industrial procurement, global trading supply chain, and ISO-traceable precision calibration instruments by JK Enterprises.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
